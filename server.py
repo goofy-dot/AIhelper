@@ -5,6 +5,7 @@ from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -102,6 +103,20 @@ class TutorMessagePayload(BaseModel):
     content: str
 
 
+@app.get("/")
+def serve_frontend():
+    """Serves the BranchLearn HTML frontend at the root URL."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(base_dir, "branch_learn.html"),
+        os.path.join(os.getcwd(), "branch_learn.html"),
+    ]
+    for html_path in candidates:
+        if os.path.exists(html_path):
+            return FileResponse(html_path)
+    return {"status": "ok", "message": "Backend is running. Add branch_learn.html next to server.py to serve it here."}
+
+
 @app.get("/api/health")
 def health_check():
     """Simple health check endpoint."""
@@ -111,6 +126,11 @@ def health_check():
         "database_configured": bool(db_url),
         "has_db_key": "DATABASE_URL" in os.environ,
     }
+
+
+@app.post("/api/sessions")
+def create_session(payload: SessionPayload):
+    """Creates and persists a new learning session."""
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
