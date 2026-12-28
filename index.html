@@ -669,7 +669,7 @@
     // =========================================================================
     // App State & Controller
     // =========================================================================
-    const API_BASE = "http://localhost:8000/api";
+    const API_BASE = "https://aihelper-hd4l.onrender.com/api";
 
     const app = {
       state: {
@@ -696,6 +696,18 @@
       init() {
         localStorage.setItem("branchlearn_user_id", this.state.userId);
         this.checkBackendHealth();
+
+        document.querySelectorAll(".level-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            this.state.level = btn.dataset.level;
+            document.querySelectorAll(".level-btn").forEach((b) => {
+              b.className = "level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-slate-200 bg-white hover:border-indigo-300 text-slate-700";
+              const sub = b.querySelector("div:nth-child(2)");
+              if (sub) sub.className = "text-xs text-slate-400";
+            });
+            btn.className = "level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-indigo-500 bg-indigo-50/70 text-indigo-900 ring-2 ring-indigo-500/20";
+            const activeSub = btn.querySelector("div:nth-child(2)");
+            if (activeSub) activeSub.className = "text-xs text-indigo-600/80";
           });
         });
 
