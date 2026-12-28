@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BranchLearn — Adaptive AI Learning</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.35s ease-out forwards',
+            'pulse-soft': 'pulseSoft 2s infinite ease-in-out',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(8px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.6' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/30 to-emerald-50/20">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <button onclick="app.confirmRestart()" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shadow-sm shadow-indigo-200 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 3v12m0 0a3 3 0 103 3m-3-3a3 3 0 01-3 3m12-12a3 3 0 103 3m-3-3a3 3 0 00-3 3m3-3v6a3 3 0 01-3 3H9" />
+          </svg>
+        </div>
+        <div class="text-left">
+          <span class="font-bold text-slate-900 tracking-tight text-lg leading-none block">BranchLearn</span>
+          <span class="text-[11px] font-medium text-indigo-600 tracking-wide uppercase">Adaptive AI Tutor</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Context Pill -->
+        <div id="header-context" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+          <span id="header-topic" class="max-w-[140px] truncate font-semibold text-indigo-700"></span>
+          <span class="text-slate-300">•</span>
+          <span id="header-level"></span>
+        </div>
+        <!-- Saved Sessions Button -->
+        <button id="btn-saved-sessions" onclick="app.openSessionsModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50 border border-slate-200 transition-colors flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span>Saved</span>
+        </button>
+        <button id="btn-switch-topic" onclick="app.restartApp()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 border border-slate-200 transition-colors">
+          Switch Topic
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col">
+
+    <!-- Inline Toast / Message Box (bottom-left so it never overlaps the AI Tutor button) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom In-Page Confirmation Modal -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 animate-fade-in">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">Start a new topic?</h3>
+        <p class="text-sm text-slate-600 mb-6">Your current learning path will be cleared. You can save it first from the Saved button if you'd like to come back later.</p>
+        <div class="flex items-center justify-end gap-3">
+          <button onclick="app.closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Cancel
+          </button>
+          <button onclick="app.restartApp()" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+            Yes, start over
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Sessions & Memory Library Modal -->
+    <div id="sessions-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl shadow-xl border border-slate-200 max-w-lg w-full p-6 animate-fade-in max-h-[80vh] flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Saved Sessions</h3>
+            <p class="text-xs text-slate-500">Save your current topic and jump back in anytime.</p>
+          </div>
+          <button onclick="app.closeSessionsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <button onclick="app.saveCurrentSession()" class="mb-4 w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+          + Save Current Session
+        </button>
+        <div id="sessions-list" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Floating Free AI Tutor Chat Button -->
+    <button
+      onclick="app.toggleTutorDrawer(true)"
+      class="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-300/60 flex items-center gap-2 transition-all hover:scale-[1.03]"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+      <span>AI Tutor</span>
+    </button>
+
+    <!-- Persistent AI Tutor Chat Drawer -->
+    <div id="tutor-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col animate-fade-in">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm">BranchLearn AI Tutor</h3>
+          <p id="tutor-context-label" class="text-[11px] text-indigo-600 font-medium">Remembers your mistakes &amp; chat history</p>
+        </div>
+        <button onclick="app.toggleTutorDrawer(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="tutor-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-white"></div>
+      <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="app.quickTutorPrompt('Quiz me on my weakest subtopic')" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 hover:text-indigo-700">Quiz my weak spot</button>
+          <button onclick="app.quickTutorPrompt('Explain my last mistake simply')" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200 text-slate-600 hover:border-indigo-400 hover:text-indigo-700">Explain last mistake</button>
+        </div>
+        <div class="flex gap-2">
+          <input
+            id="tutor-chat-input"
+            type="text"
+            placeholder="Ask your tutor anything..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none text-sm text-slate-800"
+            onkeydown="if(event.key==='Enter') app.sendTutorMessage()"
+          />
+          <button
+            id="btn-tutor-send"
+            onclick="app.sendTutorMessage()"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shrink-0"
+          >
+            Send
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Loading State Overlay -->
+    <section id="view-loading" class="hidden flex-1 flex flex-col items-center justify-center py-16 text-center animate-fade-in">
+      <div class="relative w-20 h-20 mb-6">
+        <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+        <div class="absolute inset-3 rounded-full bg-indigo-50 flex items-center justify-center">
+          <svg class="w-6 h-6 text-indigo-600 animate-pulse-soft" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+      </div>
+      <h2 id="loading-title" class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Crafting your adaptive pretest...</h2>
+      <p id="loading-subtitle" class="text-sm sm:text-base text-slate-500 max-w-md">
+        Tailoring questions to your exact topic and level so we can find the fastest path to mastery.
+      </p>
+    </section>
+
+    <!-- STEP 1: ONBOARDING & INTAKE -->
+    <section id="view-onboarding" class="w-full max-w-2xl mx-auto animate-fade-in">
+      <div class="text-center mb-8 sm:mb-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-4">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Learn faster with adaptive branching
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+          What do you want to master today?
+        </h1>
+        <p class="text-slate-600 text-base sm:text-lg max-w-xl mx-auto">
+          Tell us what you're struggling with. We'll run a quick 10-question diagnostic pretest, map your exact gaps, and build a custom branching lesson path.
+        </p>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8 space-y-7">
+        <!-- Question 1: Topic -->
+        <div>
+          <label for="input-topic" class="block text-sm font-bold text-slate-900 mb-2">
+            1. What topic or concept are you struggling with?
+          </label>
+          <input
+            id="input-topic"
+            type="text"
+            placeholder="e.g., Fractions, Photosynthesis, Python Loops, Spanish Past Tense..."
+            class="w-full px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none text-slate-900 placeholder-slate-400 transition-all text-base"
+          />
+          <div class="mt-3 flex flex-wrap gap-2">
+            <span class="text-xs font-medium text-slate-400 self-center mr-1">Quick picks:</span>
+            <button type="button" onclick="app.selectTopicChip('Fractions')" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors">Fractions</button>
+            <button type="button" onclick="app.selectTopicChip('Photosynthesis')" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors">Photosynthesis</button>
+            <button type="button" onclick="app.selectTopicChip('Python Loops')" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors">Python Loops</button>
+            <button type="button" onclick="app.selectTopicChip('Spanish Past Tense')" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors">Spanish Past Tense</button>
+            <button type="button" onclick="app.selectTopicChip('Algebraic Equations')" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/80 transition-colors">Algebraic Equations</button>
+          </div>
+        </div>
+
+        <!-- Question 2: Age / Grade / Experience -->
+        <div>
+          <label class="block text-sm font-bold text-slate-900 mb-3">
+            2. Your age, grade, or experience level?
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="level-selector">
+            <button type="button" data-level="Elementary (Ages 6–10)" class="level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-slate-200 bg-white hover:border-indigo-300 text-slate-700">
+              <div class="text-sm font-semibold">Elementary</div>
+              <div class="text-xs text-slate-400">Ages 6–10</div>
+            </button>
+            <button type="button" data-level="Middle School (Ages 11–13)" class="level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-slate-200 bg-white hover:border-indigo-300 text-slate-700">
+              <div class="text-sm font-semibold">Middle School</div>
+              <div class="text-xs text-slate-400">Ages 11–13</div>
+            </button>
+            <button type="button" data-level="High School (Ages 14–18)" class="level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-indigo-500 bg-indigo-50/70 text-indigo-900 ring-2 ring-indigo-500/20">
+              <div class="text-sm font-semibold">High School</div>
+              <div class="text-xs text-indigo-600/80">Ages 14–18</div>
+            </button>
+            <button type="button" data-level="College / University" class="level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-slate-200 bg-white hover:border-indigo-300 text-slate-700">
+              <div class="text-sm font-semibold">College</div>
+              <div class="text-xs text-slate-400">Undergraduate+</div>
+            </button>
+            <button type="button" data-level="Adult / Self-Learner" class="level-btn px-3.5 py-3 rounded-2xl border text-left transition-all border-slate-200 bg-white hover:border-indigo-300 text-slate-700 col-span-2 sm:col-span-1">
+              <div class="text-sm font-semibold">Adult Learner</div>
+              <div class="text-xs text-slate-400">Self-paced</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question 3: Confidence / Goal -->
+        <div>
+          <label class="block text-sm font-bold text-slate-900 mb-3">
+            3. How confident do you feel right now? <span class="text-slate-400 font-normal">(optional)</span>
+          </label>
+          <div class="flex flex-wrap gap-2" id="confidence-selector">
+            <button type="button" data-conf="Brand new to this" class="conf-btn px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-300 transition-all">
+              Brand new to this
+            </button>
+            <button type="button" data-conf="I know a little, keep getting stuck" class="conf-btn px-4 py-2 rounded-xl border border-indigo-500 bg-indigo-50/70 text-sm font-medium text-indigo-900 ring-2 ring-indigo-500/20 transition-all">
+              Know a little, get stuck
+            </button>
+            <button type="button" data-conf="Reviewing for a test / interview" class="conf-btn px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-300 transition-all">
+              Reviewing for a test
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Action -->
+        <div class="pt-2">
+          <button
+            id="btn-start-pretest"
+            onclick="app.startPretest()"
+            class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-200/80 transition-all flex items-center justify-center gap-2"
+          >
+            <span>Start My 10-Question Pretest</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+          <p class="text-center text-xs text-slate-400 mt-3">
+            10 diagnostic questions across Easy, Medium &amp; Hard • Maps your exact misconceptions
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: ADAPTIVE PRETEST -->
+    <section id="view-pretest" class="hidden w-full max-w-2xl mx-auto animate-fade-in">
+      <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 mb-2">
+          <span id="pretest-counter" class="uppercase tracking-wider text-indigo-700">Question 1 of 10</span>
+          <div class="flex items-center gap-2">
+            <span id="pretest-difficulty" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Easy</span>
+            <span id="pretest-subskill" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Diagnostic</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="pretest-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8">
+        <h2 id="pretest-question-text" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-5">
+          Loading question...
+        </h2>
+
+        <div id="pretest-reasoning-wrap" class="mb-5">
+          <label for="pretest-reasoning-input" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            Optional: Why are you leaning toward your answer? <span class="font-normal text-slate-400">(helps diagnose your exact thought process)</span>
+          </label>
+          <input
+            id="pretest-reasoning-input"
+            type="text"
+            placeholder="e.g., I guessed because both denominators are even..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 outline-none text-sm text-slate-800 placeholder-slate-400 transition-all"
+          />
+        </div>
+
+        <div id="pretest-options" class="space-y-3"></div>
+
+        <div id="pretest-feedback" class="hidden mt-6 p-5 rounded-2xl border text-sm leading-relaxed animate-fade-in space-y-2.5">
+          <div id="pretest-feedback-title" class="font-bold text-base"></div>
+          <div id="pretest-feedback-body" class="text-slate-700 space-y-2"></div>
+        </div>
+
+        <div class="mt-8 flex items-center justify-end">
+          <button
+            id="btn-pretest-next"
+            onclick="app.nextPretestQuestion()"
+            disabled
+            class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all flex items-center gap-2 shadow-sm"
+          >
+            <span id="btn-pretest-next-label">Next Question</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: EVALUATION & DIAGNOSTIC DASHBOARD -->
+    <section id="view-dashboard" class="hidden w-full animate-fade-in space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+          <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+            <svg class="w-32 h-32" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10" />
+              <circle
+                id="mastery-ring-progress"
+                class="progress-ring-circle"
+                cx="60" cy="60" r="50"
+                fill="none"
+                stroke="#4f46e5"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="314.16"
+                stroke-dashoffset="314.16"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="dashboard-score-pct" class="text-2xl font-extrabold text-slate-900">0%</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Mastery</span>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center sm:text-left">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+              <span id="dashboard-readiness">Diagnostic Complete</span>
+            </div>
+            <h2 id="dashboard-headline" class="text-2xl font-bold text-slate-900 mb-2">Great starting point!</h2>
+            <p id="dashboard-diagnosis" class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              We analyzed your pretest answers and mapped your personal branching path below.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-7 pt-6 border-t border-slate-100">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Subtopic Accuracy Breakdown</h3>
+          <div id="dashboard-subtopic-bars" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="mt-6 rounded-2xl bg-rose-50/70 border border-rose-200/80 p-5">
+          <div class="flex items-center gap-2 text-rose-800 font-bold text-sm mb-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            Detected Misconceptions &amp; Thought Patterns
+          </div>
+          <ul id="dashboard-misconceptions" class="space-y-1.5 text-sm text-rose-950"></ul>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+          <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-4">
+            <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Strengths Unlocked
+            </div>
+            <ul id="dashboard-strengths" class="space-y-1.5 text-sm text-emerald-900"></ul>
+          </div>
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-4">
+            <div class="flex items-center gap-2 text-amber-800 font-bold text-sm mb-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              Priority Focus Areas
+            </div>
+            <ul id="dashboard-gaps" class="space-y-1.5 text-sm text-amber-900"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Your Adaptive Learning Path</h3>
+            <p class="text-sm text-slate-500">Jump into any weak subtopic first. Every lesson includes AI diagrams, worked examples, and checkpoints.</p>
+          </div>
+          <div id="path-progress-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+            0 of 4 mastered
+          </div>
+        </div>
+        <div id="learning-path-nodes" class="relative space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- STEP 4: BRANCHING MICRO-LESSON -->
+    <section id="view-lesson" class="hidden w-full max-w-3xl mx-auto animate-fade-in space-y-5">
+      <div class="flex items-center justify-between">
+        <button onclick="app.showDashboard()" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-700 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Back to Path
+        </button>
+        <span id="lesson-branch-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+          Core Lesson
+        </span>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8 space-y-6">
+        <div>
+          <p id="lesson-skill-label" class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">Concept</p>
+          <h2 id="lesson-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+            Lesson Title
+          </h2>
+        </div>
+
+        <div id="lesson-explanation" class="text-slate-700 leading-relaxed text-base space-y-3"></div>
+
+        <!-- AI-Generated Visual Diagram Card -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-slate-800 font-bold text-sm">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Visual Diagram &amp; Illustration
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="app.generateLessonDiagram('simple')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 transition-colors">
+                Simpler Style
+              </button>
+              <button type="button" onclick="app.generateLessonDiagram('detailed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                Generate Visual Diagram
+              </button>
+            </div>
+          </div>
+          <div id="lesson-diagram-loading" class="hidden py-10 flex flex-col items-center justify-center text-center">
+            <div class="w-8 h-8 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mb-2"></div>
+            <p class="text-xs font-medium text-slate-500">Drawing a custom educational diagram...</p>
+          </div>
+          <div id="lesson-diagram-container" class="hidden space-y-2">
+            <img id="lesson-diagram-img" src="" alt="AI generated educational diagram" class="w-full h-auto rounded-xl border border-slate-200 bg-white shadow-sm" />
+            <p id="lesson-diagram-caption" class="text-xs text-slate-500 italic text-center"></p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-5">
+          <div class="flex items-center gap-2 text-indigo-800 font-bold text-sm mb-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            Real-World Analogy
+          </div>
+          <p id="lesson-analogy" class="text-sm sm:text-base text-indigo-950 leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+          <div class="flex items-center gap-2 text-slate-900 font-bold text-sm mb-2">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Worked Step-by-Step Example
+          </div>
+          <ol id="lesson-worked-example" class="space-y-2 text-sm text-slate-700 list-decimal list-inside"></ol>
+        </div>
+
+        <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-5">
+          <div class="flex items-center gap-2 text-amber-900 font-bold text-sm mb-1.5">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            What Most People Get Wrong
+          </div>
+          <p id="lesson-common-trap" class="text-sm text-amber-950 leading-relaxed"></p>
+        </div>
+
+        <div class="pt-5 border-t border-slate-100 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">Practice Checkpoint</h3>
+            <span id="checkpoint-progress-label" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">0 / 2 answered</span>
+          </div>
+          <div id="lesson-checkpoints-container" class="space-y-5"></div>
+        </div>
+
+        <div class="pt-5 border-t border-slate-100 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Ask a Follow-Up Question</h3>
+          <div id="lesson-qa-history" class="space-y-2.5 max-h-60 overflow-y-auto"></div>
+          <div class="flex gap-2">
+            <input
+              id="lesson-qa-input"
+              type="text"
+              placeholder="Ask anything confusing about this lesson..."
+              class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none text-sm text-slate-800"
+              onkeydown="if(event.key==='Enter') app.askFollowUp()"
+            />
+            <button
+              type="button"
+              onclick="app.askFollowUp()"
+              id="btn-qa-send"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shrink-0"
+            >
+              Ask AI
+            </button>
+          </div>
+        </div>
+
+        <div id="lesson-branch-actions" class="pt-5 border-t border-slate-100 animate-fade-in">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 text-center">Choose your next branch</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="app.branchSimpler()" class="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/70 hover:bg-amber-100/80 text-left transition-all">
+              <div class="text-amber-800 font-bold text-sm mb-1">Explain Even Simpler</div>
+              <p class="text-xs text-amber-900/80">ELI5 analogy &amp; gentler breakdown.</p>
+            </button>
+            <button onclick="app.branchDeeper()" class="p-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 text-left transition-all">
+              <div class="text-indigo-800 font-bold text-sm mb-1">Go Deeper</div>
+              <p class="text-xs text-indigo-900/80">Advanced nuance &amp; edge cases.</p>
+            </button>
+            <button onclick="app.branchLevelUp()" class="p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-left transition-all">
+              <div class="text-emerald-800 font-bold text-sm mb-1">Ready to Level Up</div>
+              <p class="text-xs text-emerald-900/80">Mark mastered &amp; move onward.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-6 text-center text-xs text-slate-400">
+    BranchLearn • Adaptive AI Learning Engine
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Gemini API Helpers (Uses environment-provided API key when available)
+    // =========================================================================
+    const apiKey = "";
+    const TEXT_MODEL = "gemini-2.5-flash-preview-09-2025";
+    const IMAGE_MODEL = "imagen-3.0-generate-002";
+
+    async function callGeminiJSON(prompt, systemInstruction = "") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      const delays = [800, 1600, 3200];
+      let lastErr;
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          return JSON.parse(raw);
+        } catch (err) {
+          lastErr = err;
+          if (i < delays.length) await new Promise((r) => setTimeout(r, delays[i]));
+        }
+      }
+      throw lastErr;
+    }
+
+    async function callGeminiText(prompt, systemInstruction = "") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7 },
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+    }
+
+    async function callGeminiImage(prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:predict?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instances: [{ prompt }],
+          parameters: { sampleCount: 1 },
+        }),
+      });
+      if (!res.ok) throw new Error(`Image HTTP ${res.status}`);
+      const data = await res.json();
+      const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+      if (!b64) throw new Error("No image returned");
+      return `data:image/png;base64,${b64}`;
+    }
+
+    // =========================================================================
+    // App State & Controller
+    // =========================================================================
+    const API_BASE = "http://localhost:8000/api";
+
+    const app = {
+      state: {
+        userId: localStorage.getItem("branchlearn_user_id") || `user_${Math.random().toString(36).slice(2, 10)}`,
+        activeSessionId: null,
+        dbConnected: false,
+        topic: "",
+        level: "High School (Ages 14–18)",
+        confidence: "I know a little, keep getting stuck",
+        pretestQuestions: [],
+        pretestAnswers: [],
+        currentQuestionIdx: 0,
+        evaluation: null,
+        nodes: [],
+        activeNodeId: null,
+        currentLesson: null,
+        simplerAttempts: 0,
+        checkpointAnswered: 0,
+        checkpointTotal: 0,
+        savedSessions: [],
+        tutorHistory: [],
+      },
+
+      init() {
+        localStorage.setItem("branchlearn_user_id", this.state.userId);
+        this.checkBackendHealth();
+          });
+        });
+
+        document.querySelectorAll(".conf-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            this.state.confidence = btn.dataset.conf;
+            document.querySelectorAll(".conf-btn").forEach((b) => {
+              b.className = "conf-btn px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-300 transition-all";
+            });
+            btn.className = "conf-btn px-4 py-2 rounded-xl border border-indigo-500 bg-indigo-50/70 text-sm font-medium text-indigo-900 ring-2 ring-indigo-500/20 transition-all";
+          });
+        });
+
+        document.getElementById("input-topic").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") this.startPretest();
+        });
+      },
+
+      selectTopicChip(topic) {
+        document.getElementById("input-topic").value = topic;
+        this.state.topic = topic;
+      },
+
+      showView(viewId) {
+        ["view-onboarding", "view-loading", "view-pretest", "view-dashboard", "view-lesson"].forEach((id) => {
+          document.getElementById(id).classList.add("hidden");
+        });
+        document.getElementById(viewId).classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+
+      setLoading(title, subtitle) {
+        document.getElementById("loading-title").textContent = title;
+        document.getElementById("loading-subtitle").textContent = subtitle;
+        this.showView("view-loading");
+      },
+
+      showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const colors = {
+          info: "bg-slate-900 text-white",
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+        };
+        const el = document.createElement("div");
+        el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fade-in pointer-events-auto`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      },
+
+      confirmRestart() {
+        if (!this.state.topic) return;
+        document.getElementById("modal-overlay").classList.remove("hidden");
+      },
+
+      closeModal() {
+        document.getElementById("modal-overlay").classList.add("hidden");
+      },
+
+      restartApp() {
+        this.closeModal();
+        this.state.topic = "";
+        this.state.pretestQuestions = [];
+        this.state.pretestAnswers = [];
+        this.state.currentQuestionIdx = 0;
+        this.state.evaluation = null;
+        this.state.nodes = [];
+        this.state.activeNodeId = null;
+        this.state.currentLesson = null;
+        document.getElementById("input-topic").value = "";
+        document.getElementById("header-context").classList.add("hidden");
+        document.getElementById("btn-switch-topic").classList.add("hidden");
+        this.showView("view-onboarding");
+      },
+
+      escapeHTML(str) {
+        const div = document.createElement("div");
+        div.textContent = str == null ? "" : String(str);
+        return div.innerHTML;
+      },
+
+      // =========================================================================
+      // Saved Sessions & Persistent AI Tutor Memory (Synced with server.py)
+      // =========================================================================
+      async checkBackendHealth() {
+        try {
+          const res = await fetch(`${API_BASE}/health`);
+          if (res.ok) {
+            const data = await res.json();
+            this.state.dbConnected = Boolean(data.database_configured);
+            if (this.state.dbConnected) {
+              await this.fetchSessionsFromDB();
+            }
+          }
+        } catch (err) {
+          this.state.dbConnected = false;
+        }
+      },
+
+      async fetchSessionsFromDB() {
+        try {
+          const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(this.state.userId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          this.state.savedSessions = (data.sessions || []).map((s) => ({
+            id: s.id,
+            topic: s.topic,
+            level: s.level,
+            pct: s.score_pct || 0,
+            savedAt: s.updated_at ? new Date(s.updated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Saved",
+            evaluation: s.evaluation,
+            nodes: s.nodes || [],
+            pretestAnswers: s.pretest_answers || [],
+            tutorHistory: [],
+            fromDB: true,
+          }));
+        } catch (err) {
+          this.state.dbConnected = false;
+        }
+      },
+
+      async openSessionsModal() {
+        if (this.state.dbConnected) {
+          await this.fetchSessionsFromDB();
+        }
+        this.renderSessionsList();
+        document.getElementById("sessions-modal").classList.remove("hidden");
+      },
+
+      closeSessionsModal() {
+        document.getElementById("sessions-modal").classList.add("hidden");
+      },
+
+      async saveCurrentSession() {
+        if (!this.state.topic) {
+          this.showToast("Start a topic first before saving a session.", "error");
+          return;
+        }
+        const mastered = this.state.nodes.filter((n) => n.status === "mastered").length;
+        const total = this.state.nodes.length || 0;
+        const pct = total ? Math.round((mastered / total) * 100) : (this.state.evaluation?.pct || 0);
+
+        // Try saving to PostgreSQL via server.py first
+        if (this.state.dbConnected) {
+          try {
+            const res = await fetch(`${API_BASE}/sessions`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                user_id: this.state.userId,
+                topic: this.state.topic,
+                level: this.state.level,
+                confidence: this.state.confidence,
+                score_pct: pct,
+                evaluation: this.state.evaluation,
+                nodes: this.state.nodes,
+                pretest_answers: this.state.pretestAnswers,
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              this.state.activeSessionId = data.session.id;
+              // Sync existing tutor messages to the new session ID
+              for (const msg of this.state.tutorHistory) {
+                await fetch(`${API_BASE}/messages`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    session_id: this.state.activeSessionId,
+                    role: msg.role,
+                    content: msg.text,
+                  }),
+                });
+              }
+              await this.fetchSessionsFromDB();
+              this.renderSessionsList();
+              this.showToast(`Saved "${this.state.topic}" to PostgreSQL!`, "success");
+              return;
+            }
+          } catch (err) {
+            this.state.dbConnected = false;
+          }
+        }
+
+        // Fallback: in-memory save if server.py isn't running
+        const snapshot = {
+          id: `sess-${Date.now()}`,
+          topic: this.state.topic,
+          level: this.state.level,
+          pct,
+          savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          evaluation: this.state.evaluation,
+          nodes: JSON.parse(JSON.stringify(this.state.nodes)),
+          pretestAnswers: JSON.parse(JSON.stringify(this.state.pretestAnswers)),
+          tutorHistory: JSON.parse(JSON.stringify(this.state.tutorHistory)),
+          fromDB: false,
+        };
+        this.state.savedSessions.unshift(snapshot);
+        this.renderSessionsList();
+        this.showToast(`Saved "${snapshot.topic}" locally (start server.py for DB sync).`, "info");
+      },
+
+      async loadSession(sessionId) {
+        const s = this.state.savedSessions.find((item) => String(item.id) === String(sessionId));
+        if (!s) return;
+        this.state.topic = s.topic;
+        this.state.level = s.level;
+        this.state.evaluation = s.evaluation;
+        this.state.nodes = JSON.parse(JSON.stringify(s.nodes || []));
+        this.state.pretestAnswers = JSON.parse(JSON.stringify(s.pretestAnswers || []));
+        this.state.activeSessionId = s.fromDB ? s.id : null;
+
+        if (s.fromDB && this.state.dbConnected) {
+          try {
+            const res = await fetch(`${API_BASE}/messages/${s.id}`);
+            if (res.ok) {
+              const data = await res.json();
+              this.state.tutorHistory = (data.messages || []).map((m) => ({
+                role: m.role,
+                text: m.content,
+              }));
+            }
+          } catch (err) {
+            this.state.tutorHistory = [];
+          }
+        } else {
+          this.state.tutorHistory = JSON.parse(JSON.stringify(s.tutorHistory || []));
+        }
+
+        this.closeSessionsModal();
+        this.renderTutorHistory();
+        if (this.state.evaluation && this.state.nodes.length) {
+          this.showDashboard();
+        } else {
+          this.showView("view-onboarding");
+        }
+        this.showToast(`Resumed "${s.topic}"`, "info");
+      },
+
+      async deleteSession(sessionId) {
+        const target = this.state.savedSessions.find((item) => String(item.id) === String(sessionId));
+        if (target && target.fromDB && this.state.dbConnected) {
+          try {
+            await fetch(`${API_BASE}/sessions/${sessionId}`, { method: "DELETE" });
+          } catch (err) {
+            this.showToast("Could not delete from database.", "error");
+            return;
+          }
+        }
+        this.state.savedSessions = this.state.savedSessions.filter((item) => String(item.id) !== String(sessionId));
+        if (String(this.state.activeSessionId) === String(sessionId)) {
+          this.state.activeSessionId = null;
+        }
+        this.renderSessionsList();
+      },
+
+      renderSessionsList() {
+        const list = document.getElementById("sessions-list");
+        if (!this.state.savedSessions.length) {
+          list.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">No saved sessions yet. Click "+ Save Current Session" above to store your progress.</p>`;
+          return;
+        }
+        list.innerHTML = this.state.savedSessions
+          .map(
+            (s) => `
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 text-sm truncate">${this.escapeHTML(s.topic)}</div>
+                <div class="text-xs text-slate-500">${this.escapeHTML(s.level.split(" (")[0])} • ${s.pct}% mastery • ${s.savedAt}${s.fromDB ? " • DB" : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="app.loadSession('${s.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Resume</button>
+                <button onclick="app.deleteSession('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Delete</button>
+              </div>
+            </div>`
+          )
+          .join("");
+      },
+
+      toggleTutorDrawer(open) {
+        const drawer = document.getElementById("tutor-drawer");
+        drawer.classList.toggle("hidden", !open);
+        if (open) {
+          document.getElementById("tutor-context-label").textContent = this.state.topic
+            ? `Helping with ${this.state.topic} (${this.state.level.split(" (")[0]})`
+            : "Remembers your mistakes & chat history";
+          this.renderTutorHistory();
+        }
+      },
+
+      quickTutorPrompt(text) {
+        document.getElementById("tutor-chat-input").value = text;
+        this.sendTutorMessage();
+      },
+
+      renderTutorHistory() {
+        const wrap = document.getElementById("tutor-chat-messages");
+        if (!this.state.tutorHistory.length) {
+          wrap.innerHTML = `<div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 leading-relaxed">Hi! I'm your free adaptive AI tutor. Ask me about any question you missed, a confusing concept, or ask for a quick quiz.</div>`;
+          return;
+        }
+        wrap.innerHTML = this.state.tutorHistory
+          .map((m) =>
+            m.role === "user"
+              ? `<div class="p-3 rounded-2xl bg-indigo-600 text-white text-sm ml-8">${this.escapeHTML(m.text)}</div>`
+              : `<div class="p-3 rounded-2xl bg-slate-100 text-slate-800 text-sm mr-8">${this.escapeHTML(m.text)}</div>`
+          )
+          .join("");
+        wrap.scrollTop = wrap.scrollHeight;
+      },
+
+      async sendTutorMessage() {
+        const input = document.getElementById("tutor-chat-input");
+        const q = input.value.trim();
+        if (!q) return;
+        const btn = document.getElementById("btn-tutor-send");
+        btn.disabled = true;
+        btn.textContent = "...";
+        input.value = "";
+
+        this.state.tutorHistory.push({ role: "user", text: q });
+        this.renderTutorHistory();
+
+        if (this.state.dbConnected && this.state.activeSessionId) {
+          fetch(`${API_BASE}/messages`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: this.state.activeSessionId, role: "user", content: q }),
+          }).catch(() => {});
+        }
+
+        const recentMistakes = this.state.pretestAnswers
+          .filter((a) => !a.isCorrect)
+          .slice(-3)
+          .map((a) => `- ${a.subskill}: picked "${a.picked}" instead of "${a.correct}"`)
+          .join("\n");
+
+        const sysPrompt = `You are a warm, sharp, free adaptive tutor in BranchLearn.
+Topic: ${this.state.topic || "General learning"}
+Level: ${this.state.level}
+Recent mistakes:\n${recentMistakes || "None recorded yet"}
+Keep replies concise (2–5 sentences), clear, and tailored to the learner.`;
+
+        try {
+          const reply = await callGeminiText(q, sysPrompt);
+          this.state.tutorHistory.push({ role: "model", text: reply });
+          this.renderTutorHistory();
+
+          if (this.state.dbConnected && this.state.activeSessionId) {
+            fetch(`${API_BASE}/messages`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session_id: this.state.activeSessionId, role: "model", content: reply }),
+            }).catch(() => {});
+          }
+        } catch (err) {
+          this.showToast("Tutor couldn't reply right now. Please try again.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Send";
+        }
+      },
+    };
+
+    window.addEventListener("DOMContentLoaded", () => app.init());
+  </script>
+</body>
+</html>
