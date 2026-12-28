@@ -11,7 +11,7 @@ from psycopg2.extras import RealDictCursor
 
 # Load database URL from environment variable for security.
 # Example: export DATABASE_URL="postgresql://user:password@host:5432/postgres"
-DATABASE_URL = os.getenv("postgresql://postgres.bsuknuhvqexjuhwbquie:heal-pup-size-7@aws-0-us-east-2.pooler.supabase.com:5432/postgres")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 app = FastAPI(title="BranchLearn Database API", version="1.0.0")
 
@@ -105,12 +105,12 @@ class TutorMessagePayload(BaseModel):
 @app.get("/api/health")
 def health_check():
     """Simple health check endpoint."""
-    return {"status": "ok", "database_configured": bool(DATABASE_URL)}
-
-
-@app.post("/api/sessions")
-def save_session(payload: SessionPayload):
-    """Saves a learner's topic, diagnostic evaluation, and branching path."""
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    return {
+        "status": "ok",
+        "database_configured": bool(db_url),
+        "has_db_key": "DATABASE_URL" in os.environ,
+    }
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
